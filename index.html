@@ -4,33 +4,34 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Volatility Hunter V3</title>
+<title>Volatility Hunter V4</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:16px;background:#0b1220;color:#edf3fc;font-family:Arial,sans-serif}
+body{margin:0;padding:15px;background:#0b1220;color:#edf3fc;font-family:Arial,sans-serif}
 main{max-width:760px;margin:auto}
 h1{color:#62e6b5;margin-bottom:4px}
-.small{font-size:13px;color:#9aabc2;line-height:1.6}
-.card{background:#172337;border:1px solid #293b53;border-radius:12px;padding:15px;margin:12px 0}
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
-.metric{background:#101b2d;padding:12px;border-radius:9px}
+.small{font-size:12px;color:#9aabc2;line-height:1.6}
+.card{background:#172337;border:1px solid #293b53;border-radius:12px;padding:14px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.metric{background:#101b2d;padding:11px;border-radius:9px}
 .metric span{display:block;color:#9aabc2;font-size:12px}
-.metric strong{font-size:22px;display:block;margin-top:5px}
-input,button{width:100%;padding:13px;margin:6px 0;border-radius:8px;font-size:15px}
+.metric strong{font-size:21px;display:block;margin-top:5px}
+input,button{width:100%;padding:12px;margin:5px 0;border-radius:8px;font-size:14px}
 input{border:0;background:white;color:#111}
 button{border:0;background:#62e6b5;color:#071b15;font-weight:bold}
 button:disabled{opacity:.35}
 .secondary{background:#31445f;color:white}
 .danger{background:#ff6474;color:#26060b}
-.line{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #293b53;font-size:13px}
-pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce8f8;font-size:12px}
-.good{color:#62e6b5}.bad{color:#ff7885}
+.market{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #293b53;font-size:13px}
+.market button{width:auto;margin:0;padding:8px}
+.on{color:#62e6b5}.off{color:#ff7885}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce8f8;font-size:12px;line-height:1.5}
 </style>
 </head>
 <body>
 <main>
 <h1>VOLATILITY HUNTER</h1>
-<div class="small">V3 · DEMO ONLY · Paper trading · No purchases</div>
+<div class="small">V4 · DEMO AUTO-BUY · FIVE-TICK RISE/FALL</div>
 
 <div class="card">
 <b>Demo account connection</b>
@@ -40,72 +41,71 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce8f8;font-size:12px}
 </div>
 
 <div class="card">
-<b>Scanner dashboard</b>
+<b>Trading dashboard</b>
 <div class="grid">
-<div class="metric"><span>Markets</span><strong id="marketcount">0</strong></div>
-<div class="metric"><span>Ticks</span><strong id="tickcount">0</strong></div>
-<div class="metric"><span>Fresh signals</span><strong id="signals">0</strong></div>
-<div class="metric"><span>Quote responses</span><strong id="quotes">0</strong></div>
-</div>
-</div>
-
-<div class="card">
-<b>Paper trading performance</b>
-<div class="grid">
-<div class="metric"><span>Completed trades</span><strong id="completed">0</strong></div>
-<div class="metric"><span>Win rate</span><strong id="winrate">—</strong></div>
+<div class="metric"><span>Markets enabled</span><strong id="marketCount">5</strong></div>
+<div class="metric"><span>Ticks received</span><strong id="tickCount">0</strong></div>
+<div class="metric"><span>Signals</span><strong id="signalCount">0</strong></div>
+<div class="metric"><span>Buy attempts</span><strong id="buyCount">0</strong></div>
 <div class="metric"><span>Wins</span><strong id="wins">0</strong></div>
 <div class="metric"><span>Losses</span><strong id="losses">0</strong></div>
+<div class="metric"><span>Win rate</span><strong id="winRate">—</strong></div>
+<div class="metric"><span>Daily net P/L</span><strong id="dailyPnl">$0.00</strong></div>
 </div>
-<div class="line"><span>Open paper trades</span><b id="openTrades">0</b></div>
-<div class="line"><span>Estimated net P/L</span><b id="profit">$0.00</b></div>
-<div class="small">P/L uses actual returned quote payouts where available. Wins without a returned payout are excluded from estimated P/L. Ties count as losses conservatively.</div>
+<div id="tradeStatus" class="small">No active contract.</div>
 </div>
 
 <div class="card">
-<b>Scanner controls</b>
-<button id="start" disabled>START SCANNER</button>
-<button id="stop" class="danger" disabled>STOP SCANNER</button>
+<b>Automatic trading</b>
+<div class="small">
+Automatic demo purchases: <span class="on">ENABLED</span><br>
+Stake: $1.50 · Duration: 5 ticks<br>
+Maximum one open/pending trade globally<br>
+Martingale: OFF<br>
+Real-account trading: BLOCKED
+</div>
+<button id="start" disabled>START SCANNER & AUTO-BUY</button>
+<button id="stop" class="danger" disabled>STOP NEW TRADES</button>
 <button id="disconnect" class="secondary" disabled>DISCONNECT</button>
-<div id="status" class="small">Waiting for connection.</div>
+<div id="status" class="small">Connect to your demo account first.</div>
 </div>
 
 <div class="card">
-<b>Market conditions</b>
-<div id="markets" class="small">No market data yet.</div>
+<b>Market controls</b>
+<div class="small">
+Markets pause automatically after 3 consecutive losses or $2 daily loss. You can manually re-enable a market after a streak pause. A daily loss limit cannot be manually overridden.
 </div>
-
-<div class="card">
-<b>Performance by market</b>
-<div id="byMarket" class="small">No completed trades yet.</div>
+<div id="markets"></div>
 </div>
 
 <div class="card">
 <b>Latest signal</b>
-<pre id="signal">No signal yet.</pre>
+<pre id="latest">Waiting for market data.</pre>
 </div>
 
 <div class="card">
-<b>Recent paper trades</b>
-<pre id="tradeHistory">No paper trades yet.</pre>
+<b>Trade history</b>
+<pre id="history">No trades yet.</pre>
 </div>
 
 <div class="card">
-<b>Quote results and connection events</b>
-<pre id="quoteHistory">No quote results yet.</pre>
+<b>Event log</b>
+<pre id="events">Ready.</pre>
 </div>
 
 <div class="card">
-<b>Protection settings</b>
+<b>Risk protection</b>
 <div class="small">
-One trigger per continuous signal<br>
-60-second minimum cooldown per market<br>
-8 signal-free ticks required to re-arm<br>
-One outstanding quote per market<br>
-One open paper trade per market<br>
-$1 simulated stake · 5 ticks<br>
-Automatic purchases: DISABLED<br>
-Real account trading: BLOCKED
+• Stake: $1.50<br>
+• Contract duration: 5 ticks<br>
+• Minimum payout: 1.85 × stake<br>
+• Individual market daily loss limit: $2<br>
+• Individual market consecutive losses: 3<br>
+• Global daily loss limit: $5<br>
+• One pending/open contract maximum<br>
+• Duplicate signal protection<br>
+• No Martingale<br><br>
+Important: these risk limits are enforced in this browser session, not by the Worker. Keep this page open while trading. If the connection drops, the bot stops new purchases. Do not assume an interrupted trade has settled.
 </div>
 </div>
 </main>
@@ -114,6 +114,15 @@ Real account trading: BLOCKED
 "use strict";
 
 const API="https://volatility-hunter-api.itumelengmosito8.workers.dev";
+const STAKE=1.50;
+const DURATION=5;
+const MIN_PAYOUT_MULTIPLE=1.85;
+const DAILY_LIMIT=5;
+const MARKET_LIMIT=2;
+const MAX_STREAK=3;
+const COOLDOWN=60000;
+const REARM=8;
+
 const TARGETS=[
 ["R_10","Volatility 10"],
 ["R_25","Volatility 25"],
@@ -122,460 +131,569 @@ const TARGETS=[
 ["R_100","Volatility 100"]
 ];
 
-const STAKE=1;
-const DURATION=5;
-const MIN_SCORE=72;
-const MIN_PAYOUT=1.85;
-const COOLDOWN_MS=60000;
-const REARM_TICKS=8;
-const QUOTE_TIMEOUT_MS=20000;
-
-let ws=null,connected=false,running=false;
-let symbols=[],prices={},signalStates={};
-let lastQuoteAt={},pendingQuotes=new Map();
-let pendingBySymbol=new Set(),paperOpen={};
-let trades=[],quoteHistory=[],events=[];
-let tickCount=0,signalCount=0,quoteCount=0;
-let wins=0,losses=0,requestId=100,tradeId=0;
-let connectionGeneration=0;
-
 const $=id=>document.getElementById(id);
-const newId=()=>++requestId;
-const marketName=s=>TARGETS.find(x=>x[0]===s)?.[1]||s;
+const label=s=>TARGETS.find(x=>x[0]===s)?.[1]||s;
+const money=n=>"$"+Number(n||0).toFixed(2);
 
-function logEvent(message){
-events.unshift(new Date().toLocaleTimeString()+" · "+message);
-events=events.slice(0,25);
-$("quoteHistory").textContent=events.join("\n");
+let socket=null;
+let connected=false;
+let running=false;
+let requestId=100;
+let ticks=0;
+let signals=0;
+let buys=0;
+let wins=0;
+let losses=0;
+let totalPnl=0;
+let dailyPnl=0;
+let today=new Date().toLocaleDateString("en-CA");
+let tradeLock=false;
+let pendingRequests=new Map();
+let marketData={};
+let marketEnabled={};
+let marketState={};
+let tradeHistory=[];
+let eventHistory=[];
+let activeTrade=null;
+
+for(const [symbol] of TARGETS){
+ marketData[symbol]=[];
+ marketEnabled[symbol]=true;
+ marketState[symbol]={
+  streak:0,
+  pnl:0,
+  paused:false,
+  reason:"",
+  armed:true,
+  quiet:0,
+  lastSignal:0,
+  lastEpoch:0
+ };
 }
 
-function setStatus(s){$("status").textContent=s}
+function id(){return ++requestId}
 
-function send(obj){
-if(!ws||ws.readyState!==WebSocket.OPEN)
-throw new Error("WebSocket is not connected");
-ws.send(JSON.stringify(obj));
+function log(message){
+ eventHistory.unshift(new Date().toLocaleTimeString()+" | "+message);
+ eventHistory=eventHistory.slice(0,35);
+ $("events").textContent=eventHistory.join("\n");
 }
 
-function updateDashboard(){
-$("marketcount").textContent=symbols.length;
-$("tickcount").textContent=tickCount;
-$("signals").textContent=signalCount;
-$("quotes").textContent=quoteCount;
-$("completed").textContent=wins+losses;
-$("wins").textContent=wins;
-$("losses").textContent=losses;
-$("winrate").textContent=(wins+losses)?
-((wins/(wins+losses))*100).toFixed(1)+"%":"—";
-
-$("openTrades").textContent=Object.keys(paperOpen).length;
-
-let profit=0,known=0;
-trades.filter(t=>t.result).forEach(t=>{
-if(t.result==="LOSS"){
-profit-=STAKE;
-known++;
-}else if(Number.isFinite(t.payout)){
-profit+=t.payout-STAKE;
-known++;
-}
-});
-
-$("profit").textContent=(profit>=0?"+$":"-$")+Math.abs(profit).toFixed(2);
-$("profit").className=profit>=0?"good":"bad";
-$("profit").title=known+" trades included in P/L calculation";
+function send(data){
+ if(!socket||socket.readyState!==WebSocket.OPEN)
+  throw new Error("WebSocket is not connected");
+ socket.send(JSON.stringify(data));
 }
 
-function updateMarkets(){
-$("markets").innerHTML=TARGETS.map(([s,n])=>{
-const p=prices[s]||[];
-const state=signalStates[s];
-const active=paperOpen[s]?" · Paper trade open":
-state&&!state.armed?" · Waiting to re-arm":"";
-return '<div class="line"><span>'+n+'</span><b>'+
-p.length+' ticks'+active+'</b></div>';
-}).join("");
+function resetDay(){
+ const day=new Date().toLocaleDateString("en-CA");
+ if(day===today)return;
+ today=day;
+ dailyPnl=0;
+ for(const [s] of TARGETS){
+  marketState[s].pnl=0;
+  marketState[s].streak=0;
+  marketState[s].paused=false;
+  marketState[s].reason="";
+ }
+ log("New trading day. Daily counters reset.");
 }
 
-function updateMarketStats(){
-$("byMarket").innerHTML=TARGETS.map(([s,n])=>{
-const list=trades.filter(t=>t.symbol===s&&t.result);
-const w=list.filter(t=>t.result==="WIN").length;
-const l=list.length-w;
-const rate=list.length?(w/list.length*100).toFixed(1)+"%":"—";
-return '<div class="line"><span>'+n+'</span><b>'+
-list.length+' trades · '+rate+' · '+w+'W/'+l+'L</b></div>';
-}).join("");
+function update(){
+ $("marketCount").textContent=TARGETS.filter(([s])=>marketEnabled[s]&&!marketState[s].paused).length;
+ $("tickCount").textContent=ticks;
+ $("signalCount").textContent=signals;
+ $("buyCount").textContent=buys;
+ $("wins").textContent=wins;
+ $("losses").textContent=losses;
+ $("winRate").textContent=(wins+losses)?(wins/(wins+losses)*100).toFixed(1)+"%":"—";
+ $("dailyPnl").textContent=money(dailyPnl);
+ $("dailyPnl").style.color=dailyPnl<0?"#ff7885":"#62e6b5";
+
+ $("tradeStatus").textContent=activeTrade
+  ?"OPEN: "+label(activeTrade.symbol)+" "+activeTrade.direction+" · "+money(activeTrade.stake)
+  :tradeLock?"Purchase/quote pending.":"No active contract.";
+
+ $("status").textContent=running?"Scanner running. Auto-buy enabled.":"Scanner stopped.";
+ renderMarkets();
 }
 
-function ema(data,period){
-const k=2/(period+1);
-let value=data[0];
-for(let i=1;i<data.length;i++)value=data[i]*k+value*(1-k);
-return value;
+function renderMarkets(){
+ $("markets").innerHTML="";
+ for(const [s,n] of TARGETS){
+  const st=marketState[s];
+  const row=document.createElement("div");
+  row.className="market";
+  const info=document.createElement("div");
+  info.innerHTML="<b>"+n+"</b><br><span class='small'>Losses in a row: "+st.streak+" · Daily P/L: "+money(st.pnl)+"</span><br><span class='small "+(st.paused?"off":"on")+"'>"+(st.paused?"PAUSED: "+st.reason:marketEnabled[s]?"ENABLED":"DISABLED")+"</span>";
+  const button=document.createElement("button");
+  button.className="secondary";
+  button.textContent=marketEnabled[s]?"DISABLE":"ENABLE";
+  button.onclick=()=>{
+   if(marketEnabled[s]){
+    marketEnabled[s]=false;
+    log(n+" manually disabled.");
+   }else{
+    if(st.pnl<=-MARKET_LIMIT){
+     log(n+" cannot be re-enabled: daily loss limit reached.");
+     return;
+    }
+    if(st.reason==="Daily loss limit"){
+     log(n+" daily loss protection cannot be overridden.");
+     return;
+    }
+    marketEnabled[s]=true;
+    st.paused=false;
+    st.reason="";
+    st.streak=0;
+    st.armed=true;
+    st.quiet=REARM;
+    log(n+" manually re-enabled.");
+   }
+   update();
+  };
+  row.append(info,button);
+  $("markets").appendChild(row);
+ }
 }
 
-function calculateSignal(symbol){
-const p=prices[symbol]||[];
-if(p.length<25)return null;
-
-const values=p.slice(-25).map(x=>x.quote);
-const steps=[];
-for(let i=1;i<values.length;i++)steps.push(values[i]-values[i-1]);
-
-const path=steps.reduce((a,b)=>a+Math.abs(b),0);
-if(path===0)return null;
-
-const net=values.at(-1)-values[0];
-const efficiency=Math.abs(net)/path;
-const fast=ema(values.slice(-12),5);
-const slow=ema(values,12);
-const avgStep=path/steps.length;
-if(avgStep===0)return null;
-
-const direction=fast>slow?"CALL":fast<slow?"PUT":null;
-if(!direction)return null;
-
-const aligned=steps.slice(-8).filter(x=>
-direction==="CALL"?x>0:x<0).length/8;
-
-const trend=Math.min(1,Math.abs(fast-slow)/(avgStep*.5));
-const score=Math.round(40*efficiency+35*trend+25*aligned);
-
-if(score<MIN_SCORE||efficiency<.35||aligned<.625)return null;
-
-return {
-symbol,direction,score,efficiency,aligned,
-price:values.at(-1)
-};
+function ema(values,period){
+ const k=2/(period+1);
+ let result=values[0];
+ for(let i=1;i<values.length;i++)
+  result=values[i]*k+result*(1-k);
+ return result;
 }
 
-function createPaperTrade(signal){
-if(paperOpen[signal.symbol])return null;
+function getSignal(symbol){
+ const p=marketData[symbol];
+ if(p.length<25)return null;
 
-const t={
-id:++tradeId,
-symbol:signal.symbol,
-direction:signal.direction,
-score:signal.score,
-entry:signal.price,
-exit:null,
-remaining:DURATION,
-result:null,
-payout:null,
-entryTime:Date.now()
-};
+ const values=p.map(x=>x.quote);
+ const fast=ema(values.slice(-13),5);
+ const slow=ema(values.slice(-25),13);
+ const direction=fast>slow?"CALL":"PUT";
 
-trades.unshift(t);
-paperOpen[signal.symbol]=t;
-updateDashboard();
-return t;
+ let path=0;
+ for(let i=values.length-8;i<values.length-1;i++)
+  path+=Math.abs(values[i+1]-values[i]);
+
+ const net=Math.abs(values[values.length-1]-values[values.length-9]);
+ const efficiency=path?net/path:0;
+
+ let aligned=0;
+ for(let i=values.length-8;i<values.length;i++){
+  if(direction==="CALL"&&values[i]>values[i-1])aligned++;
+  if(direction==="PUT"&&values[i]<values[i-1])aligned++;
+ }
+ const alignment=aligned/8;
+
+ const separation=Math.abs(fast-slow)/(Math.abs(slow)||1);
+ const score=Math.min(99,Math.round(
+  60+efficiency*22+alignment*18+Math.min(separation*10000,5)
+ ));
+
+ if(score<72||efficiency<0.35||alignment<0.625)return null;
+ return {direction,score,efficiency,alignment,price:values.at(-1)};
 }
 
-function settlePaperTrade(t,exit){
-if(!t||t.result)return;
-
-t.exit=exit;
-const difference=exit-t.entry;
-
-if(difference===0)t.result="LOSS";
-else if(t.direction==="CALL")t.result=difference>0?"WIN":"LOSS";
-else t.result=difference<0?"WIN":"LOSS";
-
-if(t.result==="WIN")wins++;
-else losses++;
-
-delete paperOpen[t.symbol];
-
-logEvent("Paper trade "+t.id+" "+marketName(t.symbol)+
-" "+t.direction+" settled "+t.result+
-" · Entry "+t.entry+" · Exit "+exit);
-
-renderTrades();
-updateDashboard();
-updateMarketStats();
+function globalStopped(){
+ resetDay();
+ return dailyPnl<=-DAILY_LIMIT;
 }
 
-function advancePaperTrade(symbol,price){
-const t=paperOpen[symbol];
-if(!t)return;
-
-t.remaining--;
-if(t.remaining<=0)settlePaperTrade(t,price);
+function marketStopped(s){
+ const st=marketState[s];
+ if(st.pnl<=-MARKET_LIMIT){
+  st.paused=true;
+  st.reason="Daily loss limit";
+ }
+ if(st.streak>=MAX_STREAK){
+  st.paused=true;
+  st.reason="3 consecutive losses";
+ }
+ return st.paused;
 }
 
-function renderTrades(){
-$("tradeHistory").textContent=trades.slice(0,25).map(t=>{
-const status=t.result||
-("OPEN · "+t.remaining+" ticks remaining");
-return "#"+t.id+" "+marketName(t.symbol)+" "+t.direction+
-" · "+status+" · Entry "+t.entry+
-(t.exit!==null?" · Exit "+t.exit:"")+
-(t.payout!==null?" · Payout $"+t.payout.toFixed(2):"");
-}).join("\n")||"No paper trades yet.";
+function requestProposal(symbol,signal){
+ if(!running||!connected||tradeLock||activeTrade||globalStopped())return;
+ if(!marketEnabled[symbol]||marketStopped(symbol))return;
+
+ const st=marketState[symbol];
+ const now=Date.now();
+ if(now-st.lastSignal<COOLDOWN)return;
+
+ tradeLock=true;
+ st.lastSignal=now;
+ st.armed=false;
+ st.quiet=0;
+ signals++;
+
+ const req=id();
+ pendingRequests.set(req,{type:"proposal",symbol,signal});
+ try{
+  send({
+   proposal:1,
+   amount:STAKE,
+   basis:"stake",
+   contract_type:signal.direction,
+   currency:"USD",
+   duration:DURATION,
+   duration_unit:"t",
+   underlying_symbol:symbol,
+   req_id:req
+  });
+  log("Quote requested: "+label(symbol)+" "+signal.direction+" score "+signal.score);
+ }catch(e){
+  pendingRequests.delete(req);
+  tradeLock=false;
+  log("Quote request failed: "+e.message);
+ }
+ update();
 }
 
-function clearPending(id,reason){
-const item=pendingQuotes.get(id);
-if(!item)return;
-clearTimeout(item.timer);
-pendingQuotes.delete(id);
-pendingBySymbol.delete(item.signal.symbol);
-if(reason)logEvent(reason+" · "+marketName(item.signal.symbol));
+function handleProposal(message){
+ const pending=pendingRequests.get(message.req_id);
+ if(!pending||pending.type!=="proposal")return;
+ pendingRequests.delete(message.req_id);
+
+ const symbol=pending.symbol;
+ const proposal=message.proposal;
+
+ if(message.error||!proposal){
+  tradeLock=false;
+  log("Quote rejected: "+(message.error?.message||"No proposal returned"));
+  update();
+  return;
+ }
+
+ const ask=Number(proposal.ask_price);
+ const payout=Number(proposal.payout);
+ const proposalId=proposal.id;
+
+ if(!proposalId||!Number.isFinite(ask)||!Number.isFinite(payout)){
+  tradeLock=false;
+  log("Invalid proposal response. No purchase made.");
+  update();
+  return;
+ }
+
+ const minimum=STAKE*MIN_PAYOUT_MULTIPLE;
+ if(ask>STAKE+0.01||payout<minimum){
+  tradeLock=false;
+  log("Quote rejected: payout "+money(payout)+" below required "+money(minimum));
+  update();
+  return;
+ }
+
+ if(!running||!connected||globalStopped()||marketStopped(symbol)||!marketEnabled[symbol]){
+  tradeLock=false;
+  log("Purchase blocked by risk controls.");
+  update();
+  return;
+ }
+
+ const req=id();
+ pendingRequests.set(req,{
+  type:"buy",
+  symbol,
+  signal:pending.signal,
+  ask,
+  payout
+ });
+
+ buys++;
+ try{
+  send({
+   buy:proposalId,
+   price:ask,
+   req_id:req
+  });
+  log("AUTO-BUY SENT: "+label(symbol)+" "+pending.signal.direction+" at "+money(ask));
+ }catch(e){
+  pendingRequests.delete(req);
+  tradeLock=false;
+  log("Buy request failed: "+e.message);
+ }
+ update();
 }
 
-function requestQuote(signal,t){
-if(!running||pendingBySymbol.has(signal.symbol))return;
+function handleBuy(message){
+ const pending=pendingRequests.get(message.req_id);
+ if(!pending||pending.type!=="buy")return;
+ pendingRequests.delete(message.req_id);
 
-const now=Date.now();
-if(now-(lastQuoteAt[signal.symbol]||0)<COOLDOWN_MS)return;
+ if(message.error||!message.buy){
+  tradeLock=false;
+  log("Purchase rejected: "+(message.error?.message||"No buy confirmation"));
+  update();
+  return;
+ }
 
-const id=newId();
-const generation=connectionGeneration;
+ const result=message.buy;
+ if(!result.contract_id){
+  tradeLock=false;
+  log("No contract ID returned. Stop and check account history.");
+  running=false;
+  update();
+  return;
+ }
 
-const timer=setTimeout(()=>{
-if(generation!==connectionGeneration)return;
-clearPending(id,"Quote timeout");
-setStatus("Quote timed out for "+marketName(signal.symbol)+". No purchase made.");
-},QUOTE_TIMEOUT_MS);
+ activeTrade={
+  contractId:result.contract_id,
+  symbol:pending.symbol,
+  direction:pending.signal.direction,
+  stake:Number(result.buy_price||pending.ask),
+  payout:pending.payout,
+  entrySpot:result.starting_spot,
+  started:Date.now()
+ };
 
-pendingQuotes.set(id,{signal,trade:t,timer,generation});
-pendingBySymbol.add(signal.symbol);
-lastQuoteAt[signal.symbol]=now;
+ log("PURCHASE CONFIRMED: "+label(pending.symbol)+" · Contract "+result.contract_id);
 
-try{
-send({
-proposal:1,
-amount:STAKE,
-basis:"stake",
-contract_type:signal.direction,
-currency:"USD",
-duration:DURATION,
-duration_unit:"t",
-underlying_symbol:signal.symbol,
-req_id:id
-});
-}catch(e){
-clearPending(id,"Quote request failed");
-setStatus(e.message);
-}
-}
+ const req=id();
+ pendingRequests.set(req,{
+  type:"contract",
+  contractId:result.contract_id
+ });
 
-function scanMarket(symbol){
-if(!running)return;
-
-const signal=calculateSignal(symbol);
-const state=signalStates[symbol];
-
-if(signal){
-state.inactiveTicks=0;
-if(state.armed){
-state.armed=false;
-state.direction=signal.direction;
-signalCount++;
-
-const t=createPaperTrade(signal);
-
-$("signal").textContent=
-"FRESH SIGNAL\n"+
-"Market: "+marketName(symbol)+"\n"+
-"Direction: "+signal.direction+"\n"+
-"Score: "+signal.score+"\n"+
-"Efficiency: "+signal.efficiency.toFixed(2)+"\n"+
-"Recent alignment: "+Math.round(signal.aligned*100)+"%\n"+
-"Entry price: "+signal.price+"\n"+
-"Paper trade: "+(t?"Opened":"Not opened - existing trade")+
-"\nReal purchase: DISABLED";
-
-logEvent("Fresh "+signal.direction+" signal · "+marketName(symbol));
-if(t)requestQuote(signal,t);
-}
-}else{
-state.inactiveTicks++;
-if(state.inactiveTicks>=REARM_TICKS){
-state.armed=true;
-state.direction=null;
-}
+ try{
+  send({
+   proposal_open_contract:1,
+   contract_id:result.contract_id,
+   subscribe:1,
+   req_id:req
+  });
+ }catch(e){
+  log("WARNING: contract monitoring request failed. Stop trading.");
+  running=false;
+  $("status").textContent="Monitoring error. Trading stopped.";
+ }
+ update();
 }
 
-updateMarkets();
-updateDashboard();
+function handleContract(message){
+ const contract=message.proposal_open_contract;
+ if(!contract||!activeTrade)return;
+ if(Number(contract.contract_id)!==Number(activeTrade.contractId))return;
+
+ if(contract.is_sold||contract.status==="won"||contract.status==="lost"||contract.status==="sold"){
+  const profit=Number(contract.profit);
+  if(!Number.isFinite(profit)){
+   log("Settlement response missing profit. Trading stopped.");
+   running=false;
+   tradeLock=false;
+   activeTrade=null;
+   update();
+   return;
+  }
+
+  const symbol=activeTrade.symbol;
+  const st=marketState[symbol];
+
+  dailyPnl+=profit;
+  totalPnl+=profit;
+  st.pnl+=profit;
+
+  if(profit>0){
+   wins++;
+   st.streak=0;
+  }else{
+   losses++;
+   st.streak++;
+  }
+
+  tradeHistory.unshift(
+   new Date().toLocaleTimeString()+" | "+
+   label(symbol)+" "+activeTrade.direction+
+   " | "+(profit>0?"WIN ":"LOSS ")+money(profit)
+  );
+  tradeHistory=tradeHistory.slice(0,30);
+  $("history").textContent=tradeHistory.join("\n");
+
+  log("SETTLED: "+label(symbol)+" "+(profit>0?"WIN":"LOSS")+" "+money(profit));
+
+  activeTrade=null;
+  tradeLock=false;
+
+  if(marketStopped(symbol))
+   log(label(symbol)+" automatically paused: "+st.reason);
+
+  if(globalStopped()){
+   running=false;
+   log("GLOBAL DAILY LOSS LIMIT HIT. SCANNER STOPPED.");
+  }
+  update();
+ }
 }
 
-function handleProposal(data){
-const id=Number(data.req_id);
-const item=pendingQuotes.get(id);
-if(!item)return;
+function onMessage(event){
+ let m;
+ try{m=JSON.parse(event.data)}catch(e){return}
 
-if(item.generation!==connectionGeneration)return;
+ if(m.error){
+  const p=pendingRequests.get(m.req_id);
+  if(p){
+   pendingRequests.delete(m.req_id);
+   if(p.type==="proposal"||p.type==="buy")tradeLock=false;
+  }
+  log("Deriv error: "+m.error.message);
+  update();
+  return;
+ }
 
-clearPending(id);
-const p=data.proposal||{};
-const ask=Number(p.ask_price);
-const payout=Number(p.payout);
-const valid=Number.isFinite(ask)&&Number.isFinite(payout)&&p.id;
+ if(m.msg_type==="tick"&&m.tick){
+  const t=m.tick;
+  const symbol=t.symbol;
+  if(!marketData[symbol])return;
 
-quoteCount++;
+  ticks++;
+  marketData[symbol].push({quote:Number(t.quote),epoch:Number(t.epoch)});
+  if(marketData[symbol].length>60)marketData[symbol].shift();
 
-if(valid){
-item.trade.payout=payout;
-const passed=payout>=MIN_PAYOUT;
-logEvent(marketName(item.signal.symbol)+" "+item.signal.direction+
-" quote · Ask $"+ask.toFixed(2)+" · Payout $"+
-payout.toFixed(2)+" · "+(passed?"Payout filter passed":"Below payout filter"));
-}else{
-logEvent("Invalid quote response for "+marketName(item.signal.symbol));
+  const st=marketState[symbol];
+  const signal=getSignal(symbol);
+
+  if(!signal){
+   st.quiet++;
+   if(st.quiet>=REARM)st.armed=true;
+  }else if(st.armed&&running&&!tradeLock&&!activeTrade){
+   st.armed=false;
+   $("latest").textContent=
+    label(symbol)+" "+signal.direction+
+    "\nScore: "+signal.score+
+    "\nEfficiency: "+signal.efficiency.toFixed(2)+
+    "\nAlignment: "+Math.round(signal.alignment*100)+"%"+
+    "\nPrice: "+signal.price;
+   if(marketEnabled[symbol]&&!marketStopped(symbol)&&!globalStopped())
+    requestProposal(symbol,signal);
+  }
+  update();
+ }
+
+ if(m.msg_type==="proposal")handleProposal(m);
+ if(m.msg_type==="buy")handleBuy(m);
+ if(m.msg_type==="proposal_open_contract")handleContract(m);
 }
 
-renderTrades();
-updateDashboard();
+async function connect(){
+ if(connected)return;
+ const pin=$("pin").value.trim();
+ if(!pin){alert("Enter your private APP_PIN.");return;}
+
+ $("connect").disabled=true;
+ $("connection").textContent="Verifying demo account...";
+
+ try{
+  const response=await fetch(API+"/session",{
+   method:"POST",
+   headers:{
+    "Content-Type":"application/json",
+    "X-App-Pin":pin
+   }
+  });
+
+  const data=await response.json();
+
+  if(!response.ok)throw new Error(data.error||"Session verification failed");
+  if(data.account_mode!=="DEMO")throw new Error("Real account blocked.");
+  if(typeof data.websocket_url!=="string"||
+     !data.websocket_url.startsWith("wss://api.derivws.com/trading/v1/options/ws/demo?")){
+   throw new Error("Invalid demo WebSocket URL. Real account connection blocked.");
+  }
+
+  socket=new WebSocket(data.websocket_url);
+
+  socket.onopen=()=>{
+   connected=true;
+   $("connection").textContent="Connected to verified DEMO account.";
+   $("start").disabled=false;
+   $("disconnect").disabled=false;
+   log("Demo WebSocket connected.");
+   send({active_symbols:"brief",req_id:id()});
+   for(const [s] of TARGETS)
+    send({ticks:s,subscribe:1,req_id:id()});
+   update();
+  };
+
+  socket.onmessage=onMessage;
+
+  socket.onerror=()=>{
+   $("connection").textContent="WebSocket error.";
+   log("WebSocket error.");
+  };
+
+  socket.onclose=()=>{
+   connected=false;
+   running=false;
+   $("start").disabled=true;
+   $("stop").disabled=true;
+   $("disconnect").disabled=true;
+   $("connection").textContent="Connection closed. Trading stopped.";
+
+   if(activeTrade){
+    log("WARNING: connection lost during an open contract. Settlement is unknown. Check Deriv account history before restarting.");
+   }else{
+    log("Connection closed.");
+    tradeLock=false;
+   }
+   update();
+  };
+
+ }catch(e){
+  $("connection").textContent="Connection failed: "+e.message;
+  $("connect").disabled=false;
+ }
 }
 
-function processMessage(data){
-if(data.error){
-const message=data.error.message||data.error.code||"Unknown error";
-if(data.req_id!==undefined)clearPending(Number(data.req_id),"Deriv error");
-setStatus("Deriv error: "+message);
-return;
+function start(){
+ if(!connected||!socket||socket.readyState!==WebSocket.OPEN)return;
+ if(activeTrade||tradeLock){
+  alert("An existing trade or purchase request must finish first.");
+  return;
+ }
+ if(globalStopped()){
+  alert("Daily loss limit reached.");
+  return;
+ }
+ running=true;
+ $("start").disabled=true;
+ $("stop").disabled=false;
+ log("SCANNER STARTED. AUTOMATIC DEMO PURCHASES ENABLED.");
+ update();
 }
 
-if(data.msg_type==="active_symbols"){
-const active=data.active_symbols||[];
-symbols=TARGETS.filter(([s])=>
-active.some(x=>(x.underlying_symbol||x.symbol)===s)
-);
-
-symbols.forEach(([s])=>{
-prices[s]=[];
-signalStates[s]={armed:true,inactiveTicks:0,direction:null};
-send({ticks:s,subscribe:1,req_id:newId()});
-});
-
-$("connection").textContent="Verified DEMO · "+symbols.length+" markets loaded";
-$("start").disabled=false;
-$("disconnect").disabled=false;
-updateMarkets();
-updateDashboard();
-setStatus("Ready to scan.");
-return;
+function stop(){
+ running=false;
+ $("stop").disabled=true;
+ $("start").disabled=!connected;
+ log("New trades stopped. Existing contract will continue to be monitored.");
+ update();
 }
 
-if(data.msg_type==="tick"){
-const tick=data.tick;
-if(!tick)return;
-
-const symbol=tick.symbol||tick.underlying_symbol;
-if(!prices[symbol])return;
-
-const quote=Number(tick.quote);
-if(!Number.isFinite(quote))return;
-
-if(running)advancePaperTrade(symbol,quote);
-
-prices[symbol].push({quote,epoch:tick.epoch});
-if(prices[symbol].length>100)prices[symbol].shift();
-
-tickCount++;
-if(running)scanMarket(symbol);
-updateDashboard();
-return;
+function disconnect(){
+ running=false;
+ if(socket){
+  socket.close();
+  socket=null;
+ }
+ connected=false;
+ tradeLock=!!activeTrade;
+ $("connection").textContent="Disconnected.";
+ $("start").disabled=true;
+ $("stop").disabled=true;
+ $("disconnect").disabled=true;
+ $("connect").disabled=false;
+ log("Disconnected. No new purchases permitted.");
+ update();
 }
 
-if(data.msg_type==="proposal")handleProposal(data);
-}
+$("connect").onclick=connect;
+$("start").onclick=start;
+$("stop").onclick=stop;
+$("disconnect").onclick=disconnect;
 
-function resetConnectionState(){
-running=false;
-connectionGeneration++;
-for(const [id] of pendingQuotes)clearPending(id,"Pending quote cancelled");
-$("start").disabled=true;
-$("stop").disabled=true;
-$("disconnect").disabled=true;
-$("connect").disabled=false;
-}
-
-$("connect").onclick=async()=>{
-const pin=$("pin").value.trim();
-if(!pin){$("connection").textContent="Enter your APP_PIN.";return;}
-
-$("connect").disabled=true;
-$("connection").textContent="Verifying demo account…";
-
-try{
-const response=await fetch(API+"/session",{
-method:"POST",
-headers:{"X-App-Pin":pin}
-});
-const session=await response.json();
-
-if(!response.ok||session.account_mode!=="DEMO"||!session.websocket_url)
-throw new Error(session.error||"Demo verification failed.");
-
-if(!session.websocket_url.startsWith(
-"wss://api.derivws.com/trading/v1/options/ws/demo?"))
-throw new Error("Demo endpoint verification failed.");
-
-connectionGeneration++;
-const generation=connectionGeneration;
-ws=new WebSocket(session.websocket_url);
-
-ws.onopen=()=>{
-if(generation!==connectionGeneration)return;
-connected=true;
-$("connection").textContent="Demo WebSocket connected. Loading markets…";
-send({active_symbols:"brief",req_id:newId()});
-};
-
-ws.onmessage=e=>{
-if(generation!==connectionGeneration)return;
-try{processMessage(JSON.parse(e.data));}
-catch(err){setStatus("Processing error: "+err.message);}
-};
-
-ws.onerror=()=>{
-if(generation===connectionGeneration)
-$("connection").textContent="WebSocket error. Check connection.";
-};
-
-ws.onclose=e=>{
-if(generation!==connectionGeneration)return;
-connected=false;
-resetConnectionState();
-$("connection").textContent="Disconnected · Code "+e.code+
-(e.reason?" · "+e.reason:" · No reason supplied");
-logEvent("Connection closed · code "+e.code+
-(e.reason?" · "+e.reason:""));
-setStatus("Connection closed. Scanner stopped. Reconnect manually.");
-};
-}catch(error){
-$("connect").disabled=false;
-$("connection").textContent="Connection failed: "+error.message;
-}
-};
-
-$("start").onclick=()=>{
-if(!connected||!ws||ws.readyState!==WebSocket.OPEN)return;
-running=true;
-$("start").disabled=true;
-$("stop").disabled=false;
-setStatus("Scanner running. Paper trades are being simulated.");
-};
-
-$("stop").onclick=()=>{
-running=false;
-$("start").disabled=!connected;
-$("stop").disabled=true;
-setStatus("Scanner stopped. Existing paper trades are frozen.");
-};
-
-$("disconnect").onclick=()=>{
-running=false;
-if(ws)ws.close(1000,"User disconnected");
-};
-
-updateDashboard();
-updateMarketStats();
-renderTrades();
+update();
 </script>
 </body>
 </html>
