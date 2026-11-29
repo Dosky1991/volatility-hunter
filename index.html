@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Volatility Hunter</title>
+<title>Volatility Hunter V2</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:16px;background:#0b1220;color:#edf3fc;font-family:Arial,sans-serif}
@@ -24,14 +24,12 @@ button:disabled{opacity:.35}
 .danger{background:#ff6474;color:#26060b}
 .market{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #293b53;font-size:13px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce8f8;font-size:12px}
-.green{color:#62e6b5}
-.red{color:#ff7180}
 </style>
 </head>
 <body>
 <main>
 <h1>VOLATILITY HUNTER</h1>
-<div class="sub">DEMO ONLY · Signal scanner · Automatic buying disabled</div>
+<div class="sub">V2 · DEMO ONLY · Duplicate-signal protection · No purchases</div>
 
 <div class="card">
 <b>Demo account connection</b>
@@ -45,8 +43,8 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce8f8;font-size:12px}
 <div class="grid">
 <div class="metric"><span>Markets connected</span><strong id="marketcount">0</strong></div>
 <div class="metric"><span>Ticks collected</span><strong id="tickcount">0</strong></div>
-<div class="metric"><span>Signals detected</span><strong id="signals">0</strong></div>
-<div class="metric"><span>Quote tests</span><strong id="quotes">0</strong></div>
+<div class="metric"><span>Fresh signals</span><strong id="signals">0</strong></div>
+<div class="metric"><span>Quote responses</span><strong id="quotes">0</strong></div>
 </div>
 </div>
 
@@ -74,13 +72,15 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce8f8;font-size:12px}
 </div>
 
 <div class="card">
-<b>Safety</b>
+<b>Signal protection</b>
 <div class="small">
-Stake used for quote tests: $1<br>
-Contract duration requested: 5 ticks<br>
-Markets: Volatility 10, 25, 50, 75 and 100<br>
+One trigger per continuous signal<br>
+60-second minimum cooldown per market<br>
+8 signal-free ticks required before re-arming<br>
+One outstanding quote request per market<br>
+$1 quote stake · 5 ticks<br>
 Automatic purchases: DISABLED<br>
-Real account trading: BLOCKED<br>
+Real account trading: BLOCKED
 </div>
 </div>
 </main>
@@ -100,23 +100,31 @@ const TARGETS=[
 
 const STAKE=1;
 const DURATION=5;
+const MIN_SCORE=72;
+const MIN_PAYOUT=1.85;
+const COOLDOWN_MS=60000;
+const REARM_TICKS=8;
+const QUOTE_TIMEOUT_MS=20000;
 
 let ws=null;
 let connected=false;
 let running=false;
 let symbols=[];
 let prices={};
+let signalStates={};
+let lastQuoteAt={};
+let pendingQuotes=new Map();
+let pendingBySymbol=new Set();
 let tickCount=0;
 let signalCount=0;
 let quoteCount=0;
 let requestId=100;
-let pendingQuotes=new Map();
 let quoteHistory=[];
 let lastSignal={};
 
 const $=id=>document.getElementById(id);
 
-function id(){
+function newId(){
 return ++requestId;
 }
 
@@ -142,8 +150,15 @@ function updateMarkets(){
 $("markets").innerHTML=TARGETS.map(t=>{
 const p=prices[t[0]]||[];
 const s=lastSignal[t[0]];
+const state=signalStates[t[0]];
 let info=p.length+" ticks";
-if(s)info+=" · "+s.direction+" · Score "+s.score;
+
+if(s){
+info+=" · "+s.direction+" · Score "+s.score;
+}else if(state&&!state.armed){
+info+=" · Waiting to re-arm";
+}
+
 return '<div class="market"><span>'+t[1]+'</span><span>'+info+'</span></div>';
 }).join("");
 }
@@ -151,6 +166,7 @@ return '<div class="market"><span>'+t[1]+'</span><span>'+info+'</span></div>';
 function ema(data,period){
 const k=2/(period+1);
 let value=data[0];
+
 for(let i=1;i<data.length;i++){
 value=data[i]*k+value*(1-k);
 }
@@ -173,6 +189,7 @@ if(path===0)return null;
 
 const net=values[values.length-1]-values[0];
 const efficiency=Math.abs(net)/path;
+
 const fast=ema(values.slice(-12),5);
 const slow=ema(values,12);
 
@@ -187,11 +204,16 @@ direction==="CALL"?x>0:x<0
 ).length/8;
 
 const trend=Math.min(1,Math.abs(fast-slow)/(avgStep*.5));
+
 const score=Math.round(
-40*efficiency+35*trend+25*aligned
+40*efficiency+
+35*trend+
+25*aligned
 );
 
-if(score<72||efficiency<.35||aligned<.625)return null;
+if(score<MIN_SCORE||efficiency<.35||aligned<.625){
+return null;
+}
 
 return {
 symbol,
@@ -203,47 +225,45 @@ price:values[values.length-1]
 };
 }
 
-function scan(){
-if(!running)return;
+function clearPending(request){
+const item=pendingQuotes.get(request);
+if(!item)return;
 
-let candidates=[];
-
-for(const t of symbols){
-const s=calculateSignal(t[0]);
-lastSignal[t[0]]=s;
-if(s)candidates.push(s);
-}
-
-candidates.sort((a,b)=>b.score-a.score);
-updateMarkets();
-
-if(candidates.length){
-const best=candidates[0];
-signalCount++;
-
-$("signal").textContent=
-"Signal detected\n"+
-"Market: "+TARGETS.find(x=>x[0]===best.symbol)[1]+"\n"+
-"Direction: "+best.direction+"\n"+
-"Score: "+best.score+"\n"+
-"Trend efficiency: "+best.efficiency.toFixed(2)+"\n"+
-"Recent alignment: "+Math.round(best.aligned*100)+"%\n"+
-"Latest price: "+best.price+"\n"+
-"Status: Signal only. No purchase made.";
-
-requestQuote(best);
-}else{
-setStatus("Scanning. Waiting for a qualifying signal…");
-}
-
-updateDashboard();
+clearTimeout(item.timer);
+pendingQuotes.delete(request);
+pendingBySymbol.delete(item.signal.symbol);
 }
 
 function requestQuote(signal){
-const request=id();
+if(!running)return;
 
-pendingQuotes.set(request,signal);
+if(pendingBySymbol.has(signal.symbol)){
+return;
+}
 
+const now=Date.now();
+const last=lastQuoteAt[signal.symbol]||0;
+
+if(now-last<COOLDOWN_MS){
+return;
+}
+
+const request=newId();
+
+const timer=setTimeout(()=>{
+clearPending(request);
+setStatus("Quote request timed out for "+signal.symbol+". No purchase made.");
+},QUOTE_TIMEOUT_MS);
+
+pendingQuotes.set(request,{
+signal,
+timer
+});
+
+pendingBySymbol.add(signal.symbol);
+lastQuoteAt[signal.symbol]=now;
+
+try{
 send({
 proposal:1,
 amount:STAKE,
@@ -256,15 +276,65 @@ underlying_symbol:signal.symbol,
 req_id:request
 });
 
-setStatus("Signal detected. Checking demo quote. No purchase will be made.");
+setStatus("Fresh "+signal.direction+" signal on "+
+signal.symbol+". Checking quote only.");
+}catch(error){
+clearPending(request);
+setStatus("Quote request failed: "+error.message);
+}
+}
+
+function scanMarket(symbol){
+if(!running)return;
+
+const signal=calculateSignal(symbol);
+const state=signalStates[symbol];
+
+if(!state)return;
+
+if(signal){
+state.inactiveTicks=0;
+lastSignal[symbol]=signal;
+
+if(state.armed){
+state.armed=false;
+state.direction=signal.direction;
+signalCount++;
+
+$("signal").textContent=
+"NEW SIGNAL\n"+
+"Market: "+TARGETS.find(x=>x[0]===symbol)[1]+"\n"+
+"Direction: "+signal.direction+"\n"+
+"Score: "+signal.score+"\n"+
+"Trend efficiency: "+signal.efficiency.toFixed(2)+"\n"+
+"Recent alignment: "+Math.round(signal.aligned*100)+"%\n"+
+"Latest price: "+signal.price+"\n"+
+"Status: Fresh signal. Checking one quote only.";
+
+requestQuote(signal);
+}
+}else{
+lastSignal[symbol]=null;
+state.inactiveTicks++;
+
+if(state.inactiveTicks>=REARM_TICKS){
+state.armed=true;
+state.direction=null;
+}
+}
+
+updateMarkets();
+updateDashboard();
 }
 
 function handleProposal(data){
 const request=Number(data.req_id);
-const signal=pendingQuotes.get(request);
+const item=pendingQuotes.get(request);
 
-if(!signal)return;
-pendingQuotes.delete(request);
+if(!item)return;
+
+const signal=item.signal;
+clearPending(request);
 
 const p=data.proposal||{};
 const ask=Number(p.ask_price);
@@ -272,27 +342,42 @@ const payout=Number(p.payout);
 
 quoteCount++;
 
+const valid=
+Number.isFinite(ask)&&
+Number.isFinite(payout)&&
+p.id;
+
+const meetsPayout=valid&&payout>=MIN_PAYOUT;
+
+const name=TARGETS.find(x=>x[0]===signal.symbol)[1];
+
 const result=
-TARGETS.find(x=>x[0]===signal.symbol)[1]+" "+
-signal.direction+
+name+" "+signal.direction+
+" · Score "+signal.score+
 " · Ask: "+(Number.isFinite(ask)?"$"+ask.toFixed(2):"N/A")+
 " · Payout: "+(Number.isFinite(payout)?"$"+payout.toFixed(2):"N/A")+
-" · "+(payout>=1.85?"Payout threshold met":"Below payout threshold");
+" · "+(!valid?"Invalid quote":meetsPayout?"Payout threshold met":"Below payout threshold");
 
 quoteHistory.unshift(new Date().toLocaleTimeString()+" · "+result);
-quoteHistory=quoteHistory.slice(0,30);
+quoteHistory=quoteHistory.slice(0,40);
 
 $("quotehistory").textContent=quoteHistory.join("\n");
-setStatus("Quote received. No contract purchased.");
+
+setStatus("Quote received for "+name+". No contract purchased.");
 updateDashboard();
 }
 
 function processMessage(data){
 if(data.error){
 const msg=data.error.message||data.error.code||"Unknown error";
+
 if(data.req_id!==undefined){
-pendingQuotes.delete(Number(data.req_id));
+const request=Number(data.req_id);
+if(pendingQuotes.has(request)){
+clearPending(request);
 }
+}
+
 setStatus("Deriv error: "+msg);
 return;
 }
@@ -301,7 +386,9 @@ if(data.msg_type==="active_symbols"){
 const active=data.active_symbols||[];
 
 symbols=TARGETS.map(t=>{
-const found=active.find(x=>(x.underlying_symbol||x.symbol)===t[0]);
+const found=active.find(x=>
+(x.underlying_symbol||x.symbol)===t[0]
+);
 return found?[t[0],t[1]]:null;
 }).filter(Boolean);
 
@@ -312,37 +399,53 @@ return;
 
 symbols.forEach(t=>{
 prices[t[0]]=[];
-send({ticks:t[0],subscribe:1,req_id:id()});
+signalStates[t[0]]={
+armed:true,
+inactiveTicks:0,
+direction:null
+};
+lastSignal[t[0]]=null;
+send({ticks:t[0],subscribe:1,req_id:newId()});
 });
 
-$("connection").textContent="Connected to verified DEMO · "+symbols.length+" markets";
+$("connection").textContent=
+"Connected to verified DEMO · "+symbols.length+" markets";
+
 $("start").disabled=false;
 $("disconnect").disabled=false;
-setStatus("Markets loaded. Start the scanner when ready.");
+
+setStatus("Markets loaded. Ready to scan.");
 updateMarkets();
 updateDashboard();
 return;
 }
 
 if(data.msg_type==="tick"){
-const t=data.tick;
-if(!t)return;
+const tick=data.tick;
+if(!tick)return;
 
-const symbol=t.symbol||t.underlying_symbol;
+const symbol=tick.symbol||tick.underlying_symbol;
 if(!prices[symbol])return;
 
+const quote=Number(tick.quote);
+if(!Number.isFinite(quote))return;
+
 prices[symbol].push({
-quote:Number(t.quote),
-epoch:t.epoch
+quote,
+epoch:tick.epoch
 });
 
-if(prices[symbol].length>100)prices[symbol].shift();
+if(prices[symbol].length>100){
+prices[symbol].shift();
+}
 
 tickCount++;
+
+if(running){
+scanMarket(symbol);
+}
+
 updateDashboard();
-
-if(running&&tickCount%5===0)scan();
-
 return;
 }
 
@@ -352,8 +455,15 @@ return;
 }
 }
 
+function clearAllPending(){
+for(const request of pendingQuotes.keys()){
+clearPending(request);
+}
+}
+
 $("connect").onclick=async()=>{
 const pin=$("pin").value.trim();
+
 if(!pin){
 $("connection").textContent="Enter your APP_PIN.";
 return;
@@ -388,7 +498,7 @@ ws.onopen=()=>{
 connected=true;
 $("connection").textContent="Demo WebSocket connected. Loading markets…";
 $("disconnect").disabled=false;
-send({active_symbols:"brief",req_id:id()});
+send({active_symbols:"brief",req_id:newId()});
 };
 
 ws.onmessage=e=>{
@@ -400,40 +510,44 @@ setStatus("Processing error: "+err.message);
 };
 
 ws.onerror=()=>{
-$("connection").textContent="WebSocket error. Check internet connection.";
+$("connection").textContent="WebSocket error. Check your internet.";
 };
 
 ws.onclose=()=>{
 connected=false;
 running=false;
-pendingQuotes.clear();
+clearAllPending();
+
 $("start").disabled=true;
 $("stop").disabled=true;
 $("disconnect").disabled=true;
 $("connect").disabled=false;
+
 $("connection").textContent="Disconnected.";
 setStatus("Connection closed. Scanner stopped.");
 };
-}catch(e){
+}catch(error){
 $("connect").disabled=false;
-$("connection").textContent="Connection failed: "+e.message;
+$("connection").textContent="Connection failed: "+error.message;
 }
 };
 
 $("start").onclick=()=>{
 if(!connected||!ws||ws.readyState!==WebSocket.OPEN)return;
+
 running=true;
 $("start").disabled=true;
 $("stop").disabled=false;
-setStatus("Scanner running. Monitoring demo markets.");
-scan();
+
+setStatus("Scanner running. Watching for fresh signals.");
 };
 
 $("stop").onclick=()=>{
 running=false;
 $("start").disabled=!connected;
 $("stop").disabled=true;
-setStatus("Scanner stopped. No new signals will be processed.");
+
+setStatus("Scanner stopped. Outstanding quote responses may still arrive.");
 };
 
 $("disconnect").onclick=()=>{
