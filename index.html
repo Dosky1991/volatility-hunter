@@ -7,25 +7,29 @@
 <title>Volatility Hunter V4</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;padding:15px;background:#0b1220;color:#edf3fc;font-family:Arial,sans-serif}
+body{margin:0;padding:16px;background:#0b1220;color:#edf3fc;font-family:Arial,sans-serif}
 main{max-width:760px;margin:auto}
-h1{color:#62e6b5;margin-bottom:4px}
-.small{font-size:12px;color:#9aabc2;line-height:1.6}
-.card{background:#172337;border:1px solid #293b53;border-radius:12px;padding:14px;margin:12px 0}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.metric{background:#101b2d;padding:11px;border-radius:9px}
-.metric span{display:block;color:#9aabc2;font-size:12px}
-.metric strong{font-size:21px;display:block;margin-top:5px}
-input,button{width:100%;padding:12px;margin:5px 0;border-radius:8px;font-size:14px}
-input{border:0;background:white;color:#111}
-button{border:0;background:#62e6b5;color:#071b15;font-weight:bold}
-button:disabled{opacity:.35}
-.secondary{background:#31445f;color:white}
+h1{color:#62e6b5;margin-bottom:5px}
+.small{font-size:12px;color:#aabbd1;line-height:1.6}
+.card{background:#121e30;border:1px solid #293b53;border-radius:12px;padding:15px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-top:12px}
+.metric{background:#0b1627;border-radius:8px;padding:10px}
+.metric span{display:block;font-size:11px;color:#9aacc3}
+.metric strong{display:block;font-size:19px;margin-top:5px}
+button,input,select{width:100%;padding:12px;border-radius:8px;border:1px solid #354c68;margin-top:9px;font-size:14px}
+button{background:#62e6b5;color:#071b17;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+.secondary{background:#263951;color:#edf3fc}
 .danger{background:#ff6474;color:#26060b}
-.market{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #293b53;font-size:13px}
+.market{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #293b53;font-size:13px}
 .market button{width:auto;margin:0;padding:8px}
 .on{color:#62e6b5}.off{color:#ff7885}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce8f8;font-size:12px;line-height:1.5}
+.balance{font-size:27px;font-weight:bold;color:#62e6b5;margin:8px 0}
+.warning{color:#ffb86b}
+.account-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.checkrow{display:flex;align-items:center;gap:9px;margin-top:12px}
+.checkrow input{width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -34,10 +38,37 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce8f8;font-size:12px;lin
 <div class="small">V4 · DEMO AUTO-BUY · FIVE-TICK RISE/FALL</div>
 
 <div class="card">
-<b>Demo account connection</b>
-<input id="pin" type="password" placeholder="Private APP_PIN">
-<button id="connect">CONNECT TO DEMO</button>
-<div id="connection" class="small">Disconnected</div>
+<b>Account connection</b>
+
+<div class="account-row">
+<div>
+<label class="small" for="accountMode">Account mode</label>
+<select id="accountMode">
+<option value="DEMO">DEMO ACCOUNT</option>
+<option value="REAL">REAL ACCOUNT</option>
+</select>
+</div>
+<div>
+<label class="small" for="pin">Private APP_PIN</label>
+<input id="pin" type="password" placeholder="Enter APP_PIN">
+</div>
+</div>
+
+<div class="checkrow">
+<input id="realConfirm" type="checkbox">
+<label for="realConfirm" class="small">I confirm that I am connecting to my REAL account for balance monitoring only. No purchases will be made.</label>
+</div>
+
+<button id="connect">CONNECT</button>
+<div id="connection" class="small">Disconnected.</div>
+</div>
+
+<div class="card">
+<b>Account balance</b>
+<div class="balance" id="balance">$—</div>
+<div class="small" id="balanceInfo">Connect to display your live Deriv balance.</div>
+<div class="small warning" id="balanceWarning"></div>
+<div class="small">Reference balances: Demo $10,000 · Real $10. These are targets, not guaranteed account balances.</div>
 </div>
 
 <div class="card">
@@ -58,11 +89,12 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce8f8;font-size:12px;lin
 <div class="card">
 <b>Automatic trading</b>
 <div class="small">
-Automatic demo purchases: <span class="on">ENABLED</span><br>
+Automatic purchases: <span class="on">DEMO ONLY</span><br>
 Stake: $1.50 · Duration: 5 ticks<br>
+Minimum payout: 1.85 × stake<br>
 Maximum one open/pending trade globally<br>
 Martingale: OFF<br>
-Real-account trading: BLOCKED
+REAL purchases: <span class="off">LOCKED</span>
 </div>
 <button id="start" disabled>START SCANNER & AUTO-BUY</button>
 <button id="stop" class="danger" disabled>STOP NEW TRADES</button>
@@ -104,8 +136,9 @@ Markets pause automatically after 3 consecutive losses or $2 daily loss. You can
 • Global daily loss limit: $5<br>
 • One pending/open contract maximum<br>
 • Duplicate signal protection<br>
-• No Martingale<br><br>
-Important: these risk limits are enforced in this browser session, not by the Worker. Keep this page open while trading. If the connection drops, the bot stops new purchases. Do not assume an interrupted trade has settled.
+• No Martingale<br>
+• REAL purchases locked<br><br>
+Important: risk limits are enforced in this browser session, not by the Worker. Keep the page open while trading. If the connection drops, the bot stops new purchases. Check Deriv account history if a trade is interrupted.
 </div>
 </div>
 </main>
@@ -124,11 +157,11 @@ const COOLDOWN=60000;
 const REARM=8;
 
 const TARGETS=[
-["R_10","Volatility 10"],
-["R_25","Volatility 25"],
-["R_50","Volatility 50"],
-["R_75","Volatility 75"],
-["R_100","Volatility 100"]
+ ["R_10","Volatility 10"],
+ ["R_25","Volatility 25"],
+ ["R_50","Volatility 50"],
+ ["R_75","Volatility 75"],
+ ["R_100","Volatility 100"]
 ];
 
 const $=id=>document.getElementById(id);
@@ -138,6 +171,9 @@ const money=n=>"$"+Number(n||0).toFixed(2);
 let socket=null;
 let connected=false;
 let running=false;
+let accountMode="DEMO";
+let balance=null;
+let currency="USD";
 let requestId=100;
 let ticks=0;
 let signals=0;
@@ -199,6 +235,23 @@ function resetDay(){
  log("New trading day. Daily counters reset.");
 }
 
+function updateBalanceDisplay(){
+ if(balance===null){
+  $("balance").textContent="$—";
+  $("balanceInfo").textContent="Waiting for Deriv balance.";
+  $("balanceWarning").textContent="";
+  return;
+ }
+
+ $("balance").textContent=money(balance);
+ $("balanceInfo").textContent="Live "+currency+" balance · "+accountMode+" account";
+ $("balanceWarning").textContent=
+  balance<3?"LOW BALANCE WARNING: Account balance is below $3.":
+  balance<STAKE?"Balance is below the $1.50 stake. Purchases blocked.":"";
+
+ $("balance").style.color=balance<3?"#ff7885":"#62e6b5";
+}
+
 function update(){
  $("marketCount").textContent=TARGETS.filter(([s])=>marketEnabled[s]&&!marketState[s].paused).length;
  $("tickCount").textContent=ticks;
@@ -214,7 +267,16 @@ function update(){
   ?"OPEN: "+label(activeTrade.symbol)+" "+activeTrade.direction+" · "+money(activeTrade.stake)
   :tradeLock?"Purchase/quote pending.":"No active contract.";
 
- $("status").textContent=running?"Scanner running. Auto-buy enabled.":"Scanner stopped.";
+ $("status").textContent=accountMode==="REAL"
+  ?"REAL account connected. Monitoring only. Purchases locked."
+  :running?"Scanner running. DEMO auto-buy enabled.":"Scanner stopped.";
+
+ $("start").disabled=!connected||accountMode!=="DEMO"||running;
+ $("stop").disabled=!running;
+ $("disconnect").disabled=!connected;
+ $("connect").disabled=connected;
+
+ updateBalanceDisplay();
  renderMarkets();
 }
 
@@ -229,6 +291,7 @@ function renderMarkets(){
   const button=document.createElement("button");
   button.className="secondary";
   button.textContent=marketEnabled[s]?"DISABLE":"ENABLE";
+  button.disabled=accountMode==="REAL";
   button.onclick=()=>{
    if(marketEnabled[s]){
     marketEnabled[s]=false;
@@ -316,7 +379,16 @@ function marketStopped(s){
 }
 
 function requestProposal(symbol,signal){
- if(!running||!connected||tradeLock||activeTrade||globalStopped())return;
+ if(accountMode!=="DEMO"||!running||!connected||
+    tradeLock||activeTrade||globalStopped())return;
+
+ if(balance===null||balance<STAKE){
+  log("Purchase blocked: balance unavailable or below stake.");
+  running=false;
+  update();
+  return;
+ }
+
  if(!marketEnabled[symbol]||marketStopped(symbol))return;
 
  const st=marketState[symbol];
@@ -331,6 +403,7 @@ function requestProposal(symbol,signal){
 
  const req=id();
  pendingRequests.set(req,{type:"proposal",symbol,signal});
+
  try{
   send({
    proposal:1,
@@ -386,9 +459,11 @@ function handleProposal(message){
   return;
  }
 
- if(!running||!connected||globalStopped()||marketStopped(symbol)||!marketEnabled[symbol]){
+ if(accountMode!=="DEMO"||!running||!connected||
+    globalStopped()||marketStopped(symbol)||!marketEnabled[symbol]||
+    balance===null||balance<STAKE){
   tradeLock=false;
-  log("Purchase blocked by risk controls.");
+  log("Purchase blocked by account or risk controls.");
   update();
   return;
  }
@@ -404,12 +479,8 @@ function handleProposal(message){
 
  buys++;
  try{
-  send({
-   buy:proposalId,
-   price:ask,
-   req_id:req
-  });
-  log("AUTO-BUY SENT: "+label(symbol)+" "+pending.signal.direction+" at "+money(ask));
+  send({buy:proposalId,price:ask,req_id:req});
+  log("DEMO AUTO-BUY SENT: "+label(symbol)+" "+pending.signal.direction+" at "+money(ask));
  }catch(e){
   pendingRequests.delete(req);
   tradeLock=false;
@@ -465,7 +536,7 @@ function handleBuy(message){
    req_id:req
   });
  }catch(e){
-  log("WARNING: contract monitoring request failed. Stop trading.");
+  log("WARNING: contract monitoring request failed. Trading stopped.");
   running=false;
   $("status").textContent="Monitoring error. Trading stopped.";
  }
@@ -477,7 +548,8 @@ function handleContract(message){
  if(!contract||!activeTrade)return;
  if(Number(contract.contract_id)!==Number(activeTrade.contractId))return;
 
- if(contract.is_sold||contract.status==="won"||contract.status==="lost"||contract.status==="sold"){
+ if(contract.is_sold||contract.status==="won"||
+    contract.status==="lost"||contract.status==="sold"){
   const profit=Number(contract.profit);
   if(!Number.isFinite(profit)){
    log("Settlement response missing profit. Trading stopped.");
@@ -536,13 +608,30 @@ function onMessage(event){
   if(p){
    pendingRequests.delete(m.req_id);
    if(p.type==="proposal"||p.type==="buy")tradeLock=false;
+   if(p.type==="contract"){
+    running=false;
+    log("Contract monitoring error. Check Deriv account history.");
+   }
   }
   log("Deriv error: "+m.error.message);
   update();
   return;
  }
 
+ if(m.msg_type==="balance"&&m.balance){
+  balance=Number(m.balance.balance);
+  currency=m.balance.currency||"USD";
+  if(!Number.isFinite(balance))balance=null;
+  updateBalanceDisplay();
+  if(balance!==null&&balance<STAKE&&accountMode==="DEMO"){
+   running=false;
+   log("Scanner stopped: balance is below the stake.");
+   update();
+  }
+ }
+
  if(m.msg_type==="tick"&&m.tick){
+  if(accountMode!=="DEMO")return;
   const t=m.tick;
   const symbol=t.symbol;
   if(!marketData[symbol])return;
@@ -565,6 +654,7 @@ function onMessage(event){
     "\nEfficiency: "+signal.efficiency.toFixed(2)+
     "\nAlignment: "+Math.round(signal.alignment*100)+"%"+
     "\nPrice: "+signal.price;
+
    if(marketEnabled[symbol]&&!marketStopped(symbol)&&!globalStopped())
     requestProposal(symbol,signal);
   }
@@ -578,11 +668,22 @@ function onMessage(event){
 
 async function connect(){
  if(connected)return;
- const pin=$("pin").value.trim();
- if(!pin){alert("Enter your private APP_PIN.");return;}
 
+ const pin=$("pin").value.trim();
+ const mode=$("accountMode").value;
+ const confirmed=$("realConfirm").checked;
+
+ if(!pin){alert("Enter your private APP_PIN.");return;}
+ if(mode==="REAL"&&!confirmed){
+  alert("Confirm that this is a REAL account connection for balance monitoring only.");
+  return;
+ }
+
+ accountMode=mode;
+ balance=null;
+ running=false;
+ $("connection").textContent="Verifying "+mode+" account...";
  $("connect").disabled=true;
- $("connection").textContent="Verifying demo account...";
 
  try{
   const response=await fetch(API+"/session",{
@@ -590,29 +691,56 @@ async function connect(){
    headers:{
     "Content-Type":"application/json",
     "X-App-Pin":pin
-   }
+   },
+   body:JSON.stringify({
+    mode:mode,
+    confirm_real:mode==="REAL"&&confirmed
+   })
   });
 
   const data=await response.json();
 
   if(!response.ok)throw new Error(data.error||"Session verification failed");
-  if(data.account_mode!=="DEMO")throw new Error("Real account blocked.");
-  if(typeof data.websocket_url!=="string"||
-     !data.websocket_url.startsWith("wss://api.derivws.com/trading/v1/options/ws/demo?")){
-   throw new Error("Invalid demo WebSocket URL. Real account connection blocked.");
+  if(data.account_mode!==mode)throw new Error("Account mode verification failed.");
+
+  const expectedPath=mode==="DEMO"
+   ?"/trading/v1/options/ws/demo"
+   :"/trading/v1/options/ws/real";
+
+  let wsUrl;
+  try{wsUrl=new URL(data.websocket_url)}catch(e){
+   throw new Error("Invalid WebSocket URL.");
+  }
+
+  if(wsUrl.protocol!=="wss:"||
+     wsUrl.hostname!=="api.derivws.com"||
+     wsUrl.pathname!==expectedPath||
+     !wsUrl.searchParams.has("otp")){
+   throw new Error("WebSocket URL does not match selected account.");
   }
 
   socket=new WebSocket(data.websocket_url);
 
   socket.onopen=()=>{
    connected=true;
-   $("connection").textContent="Connected to verified DEMO account.";
-   $("start").disabled=false;
-   $("disconnect").disabled=false;
-   log("Demo WebSocket connected.");
-   send({active_symbols:"brief",req_id:id()});
-   for(const [s] of TARGETS)
-    send({ticks:s,subscribe:1,req_id:id()});
+   $("connection").textContent="Connected to verified "+mode+" account.";
+   $("accountMode").disabled=true;
+   $("realConfirm").disabled=true;
+
+   log(mode+" WebSocket connected.");
+
+   send({balance:1,subscribe:1,req_id:id()});
+
+   if(mode==="DEMO"){
+    send({active_symbols:"brief",req_id:id()});
+    for(const [s] of TARGETS)
+     send({ticks:s,subscribe:1,req_id:id()});
+    log("DEMO market feeds subscribed.");
+   }else{
+    running=false;
+    log("REAL account: balance monitoring only. No market scanner or purchases enabled.");
+   }
+
    update();
   };
 
@@ -626,6 +754,9 @@ async function connect(){
   socket.onclose=()=>{
    connected=false;
    running=false;
+   $("accountMode").disabled=false;
+   $("realConfirm").disabled=false;
+   $("connect").disabled=false;
    $("start").disabled=true;
    $("stop").disabled=true;
    $("disconnect").disabled=true;
@@ -643,13 +774,25 @@ async function connect(){
  }catch(e){
   $("connection").textContent="Connection failed: "+e.message;
   $("connect").disabled=false;
+  $("accountMode").disabled=false;
+  $("realConfirm").disabled=false;
+  socket=null;
+  update();
  }
 }
 
 function start(){
+ if(accountMode!=="DEMO"){
+  alert("REAL account purchases are locked.");
+  return;
+ }
  if(!connected||!socket||socket.readyState!==WebSocket.OPEN)return;
  if(activeTrade||tradeLock){
   alert("An existing trade or purchase request must finish first.");
+  return;
+ }
+ if(balance===null||balance<STAKE){
+  alert("Balance unavailable or below the $1.50 stake.");
   return;
  }
  if(globalStopped()){
@@ -657,16 +800,12 @@ function start(){
   return;
  }
  running=true;
- $("start").disabled=true;
- $("stop").disabled=false;
  log("SCANNER STARTED. AUTOMATIC DEMO PURCHASES ENABLED.");
  update();
 }
 
 function stop(){
  running=false;
- $("stop").disabled=true;
- $("start").disabled=!connected;
  log("New trades stopped. Existing contract will continue to be monitored.");
  update();
 }
@@ -674,16 +813,19 @@ function stop(){
 function disconnect(){
  running=false;
  if(socket){
-  socket.close();
+  const oldSocket=socket;
   socket=null;
+  oldSocket.close();
  }
  connected=false;
  tradeLock=!!activeTrade;
  $("connection").textContent="Disconnected.";
+ $("accountMode").disabled=false;
+ $("realConfirm").disabled=false;
+ $("connect").disabled=false;
  $("start").disabled=true;
  $("stop").disabled=true;
  $("disconnect").disabled=true;
- $("connect").disabled=false;
  log("Disconnected. No new purchases permitted.");
  update();
 }
@@ -693,7 +835,18 @@ $("start").onclick=start;
 $("stop").onclick=stop;
 $("disconnect").onclick=disconnect;
 
+$("accountMode").onchange=()=>{
+ const mode=$("accountMode").value;
+ $("connection").textContent=mode==="REAL"
+  ?"REAL mode selected. Purchases will remain locked."
+  :"DEMO mode selected.";
+ balance=null;
+ accountMode=mode;
+ updateBalanceDisplay();
+};
+
 update();
 </script>
 </body>
 </html>
+
