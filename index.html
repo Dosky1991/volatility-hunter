@@ -4,13 +4,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Volatility Hunter Pro</title>
+<title>Volatility Hunter</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:16px;background:#0b1220;color:#edf3fc;font-family:Arial,sans-serif}
 main{max-width:760px;margin:auto}
 h1{color:#62e6b5;margin-bottom:4px}
-.sub{color:#9aabc2;font-size:13px}
+.sub,.small{color:#9aabc2;font-size:13px;line-height:1.5}
 .card{background:#172337;border:1px solid #293b53;border-radius:12px;padding:15px;margin:12px 0}
 .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
 .metric{background:#101b2d;padding:12px;border-radius:9px}
@@ -20,79 +20,69 @@ input,button{width:100%;padding:13px;margin:6px 0;border-radius:8px;font-size:15
 input{border:0;background:white;color:#111}
 button{border:0;background:#62e6b5;color:#071b15;font-weight:bold}
 button:disabled{opacity:.35}
-.danger{background:#ff6474;color:#26060b}
 .secondary{background:#31445f;color:white}
+.danger{background:#ff6474;color:#26060b}
+.market{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #293b53;font-size:13px}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#dce8f8;font-size:12px}
-.green{color:#62e6b5}.red{color:#ff7180}
-.small{font-size:12px;color:#9aabc2;line-height:1.5}
-.market{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #293b53;font-size:13px}
+.green{color:#62e6b5}
+.red{color:#ff7180}
 </style>
 </head>
 <body>
 <main>
 <h1>VOLATILITY HUNTER</h1>
-<div class="sub">Automated momentum trading · DEMO ONLY</div>
+<div class="sub">DEMO ONLY · Signal scanner · Automatic buying disabled</div>
 
 <div class="card">
-  <b>Account connection</b>
-  <input id="pin" type="password" placeholder="Private APP_PIN">
-  <button id="connect">CONNECT TO DEMO</button>
-  <div id="connection" class="small">Disconnected</div>
+<b>Demo account connection</b>
+<input id="pin" type="password" placeholder="Private APP_PIN">
+<button id="connect">CONNECT TO DEMO</button>
+<div id="connection" class="small">Disconnected</div>
 </div>
 
 <div class="card">
-  <b>Performance dashboard</b>
-  <div class="grid">
-    <div class="metric"><span>Daily P/L</span><strong id="pnl">$0.00</strong></div>
-    <div class="metric"><span>Win rate</span><strong id="winrate">0%</strong></div>
-    <div class="metric"><span>Trades today</span><strong id="trades">0</strong></div>
-    <div class="metric"><span>Consecutive losses</span><strong id="losses">0</strong></div>
-  </div>
+<b>Scanner dashboard</b>
+<div class="grid">
+<div class="metric"><span>Markets connected</span><strong id="marketcount">0</strong></div>
+<div class="metric"><span>Ticks collected</span><strong id="tickcount">0</strong></div>
+<div class="metric"><span>Signals detected</span><strong id="signals">0</strong></div>
+<div class="metric"><span>Quote tests</span><strong id="quotes">0</strong></div>
+</div>
 </div>
 
 <div class="card">
-  <b>Bot controls</b>
-  <p class="small">Fixed $1 stake · 5 ticks · One open contract maximum · No Martingale</p>
-  <button id="start" disabled>START AUTO DEMO</button>
-  <button id="stop" class="danger" disabled>EMERGENCY STOP</button>
-  <button id="disconnect" class="secondary" disabled>DISCONNECT</button>
-  <div id="botstatus" class="small">Bot stopped.</div>
+<b>Scanner controls</b>
+<button id="start" disabled>START SCANNER</button>
+<button id="stop" class="danger" disabled>STOP SCANNER</button>
+<button id="disconnect" class="secondary" disabled>DISCONNECT</button>
+<div id="status" class="small">Waiting for connection.</div>
 </div>
 
 <div class="card">
-  <b>Market scanner</b>
-  <div id="markets" class="small">Waiting for demo connection…</div>
+<b>Market conditions</b>
+<div id="markets" class="small">No market data yet.</div>
 </div>
 
 <div class="card">
-  <b>Current trade</b>
-  <pre id="current">No open trade.</pre>
+<b>Latest signal</b>
+<pre id="signal">No signal yet.</pre>
 </div>
 
 <div class="card">
-  <b>Trade history</b>
-  <pre id="history">No trades yet.</pre>
+<b>Quote test results</b>
+<pre id="quotehistory">No quote tests yet.</pre>
 </div>
 
 <div class="card">
-  <b>Safety settings</b>
-  <div class="small">
-    Fixed stake: $1<br>
-    Contract duration: 5 ticks<br>
-    Maximum open contracts: 1<br>
-    Maximum consecutive losses: 3<br>
-    Maximum daily loss: $5<br>
-    Minimum quoted payout: $1.85<br>
-    Martingale: OFF<br>
-    Account: DEMO ONLY
-  </div>
+<b>Safety</b>
+<div class="small">
+Stake used for quote tests: $1<br>
+Contract duration requested: 5 ticks<br>
+Markets: Volatility 10, 25, 50, 75 and 100<br>
+Automatic purchases: DISABLED<br>
+Real account trading: BLOCKED<br>
 </div>
-
-<p class="small">
-This is an experimental strategy, not a guaranteed profitable system.
-Risk counters are stored in this browser and are not server-enforced.
-Keep the page open while running.
-</p>
+</div>
 </main>
 
 <script>
@@ -101,523 +91,357 @@ Keep the page open while running.
 const API="https://volatility-hunter-api.itumelengmosito8.workers.dev";
 
 const TARGETS=[
- ["R_10","Volatility 10"],
- ["R_25","Volatility 25"],
- ["R_50","Volatility 50"],
- ["R_75","Volatility 75"],
- ["R_100","Volatility 100"]
+["R_10","Volatility 10"],
+["R_25","Volatility 25"],
+["R_50","Volatility 50"],
+["R_75","Volatility 75"],
+["R_100","Volatility 100"]
 ];
 
 const STAKE=1;
 const DURATION=5;
-const MIN_PAYOUT=1.85;
-const MAX_LOSSES=3;
-const MAX_DAILY_LOSS=5;
-const MIN_SCORE=72;
-const COOLDOWN=10000;
 
 let ws=null;
 let connected=false;
 let running=false;
-let openTrade=null;
-let pendingProposal=null;
 let symbols=[];
 let prices={};
-let marketScores={};
-let lastTradeTime=0;
+let tickCount=0;
+let signalCount=0;
+let quoteCount=0;
 let requestId=100;
-let requestTypes={};
-let history=[];
-let daily={date:new Date().toLocaleDateString(),pnl:0,wins:0,losses:0,trades:0,streak:0};
-let subscriptions={};
+let pendingQuotes=new Map();
+let quoteHistory=[];
+let lastSignal={};
 
 const $=id=>document.getElementById(id);
 
-function loadState(){
- try{
-  const saved=JSON.parse(localStorage.getItem("vh_state")||"null");
-  if(saved && saved.date===new Date().toLocaleDateString()){
-   daily=saved;
-  }
- }catch(e){}
+function id(){
+return ++requestId;
 }
-function saveState(){
- try{localStorage.setItem("vh_state",JSON.stringify(daily));}catch(e){}
+
+function setStatus(s){
+$("status").textContent=s;
 }
-function resetDay(){
- const today=new Date().toLocaleDateString();
- if(daily.date!==today){
-  daily={date:today,pnl:0,wins:0,losses:0,trades:0,streak:0};
-  saveState();
- }
-}
+
 function send(obj){
- if(!ws||ws.readyState!==WebSocket.OPEN)throw new Error("Demo connection is not open");
- ws.send(JSON.stringify(obj));
+if(!ws||ws.readyState!==WebSocket.OPEN){
+throw new Error("WebSocket is not connected");
 }
-function newId(){
- return ++requestId;
+ws.send(JSON.stringify(obj));
 }
-function status(message){
- $("botstatus").textContent=message;
+
+function updateDashboard(){
+$("marketcount").textContent=symbols.length;
+$("tickcount").textContent=tickCount;
+$("signals").textContent=signalCount;
+$("quotes").textContent=quoteCount;
 }
-function connection(message){
- $("connection").textContent=message;
-}
-function money(n){
- return (n<0?"-$":"$")+Math.abs(n).toFixed(2);
-}
-function dashboard(){
- resetDay();
- $("pnl").textContent=money(daily.pnl);
- $("pnl").className=daily.pnl>=0?"green":"red";
- $("trades").textContent=daily.trades;
- $("losses").textContent=daily.streak;
- $("winrate").textContent=daily.trades?
-  Math.round(daily.wins/daily.trades*100)+"%":"0%";
- $("history").textContent=history.length?
-  history.slice(-15).reverse().join("\n"):"No trades yet.";
-}
+
 function updateMarkets(){
- $("markets").innerHTML=TARGETS.map(t=>{
-  const p=prices[t[0]]||[];
-  const score=marketScores[t[0]];
-  let detail=p.length+" ticks collected";
-  if(score)detail+=" · Score "+score.score+" · "+score.direction;
-  return '<div class="market"><span>'+t[1]+'</span><span>'+detail+'</span></div>';
- }).join("");
+$("markets").innerHTML=TARGETS.map(t=>{
+const p=prices[t[0]]||[];
+const s=lastSignal[t[0]];
+let info=p.length+" ticks";
+if(s)info+=" · "+s.direction+" · Score "+s.score;
+return '<div class="market"><span>'+t[1]+'</span><span>'+info+'</span></div>';
+}).join("");
 }
+
+function ema(data,period){
+const k=2/(period+1);
+let value=data[0];
+for(let i=1;i<data.length;i++){
+value=data[i]*k+value*(1-k);
+}
+return value;
+}
+
 function calculateSignal(symbol){
- const p=prices[symbol]||[];
- if(p.length<25)return null;
+const p=prices[symbol]||[];
+if(p.length<25)return null;
 
- const values=p.slice(-25).map(x=>x.quote);
- const steps=[];
- for(let i=1;i<values.length;i++)steps.push(values[i]-values[i-1]);
+const values=p.slice(-25).map(x=>x.quote);
+const steps=[];
 
- const path=steps.reduce((a,b)=>a+Math.abs(b),0);
- if(path===0)return null;
+for(let i=1;i<values.length;i++){
+steps.push(values[i]-values[i-1]);
+}
 
- const net=values[values.length-1]-values[0];
- const efficiency=Math.abs(net)/path;
+const path=steps.reduce((a,b)=>a+Math.abs(b),0);
+if(path===0)return null;
 
- function ema(data,period){
-  const k=2/(period+1);
-  let v=data[0];
-  for(let i=1;i<data.length;i++)v=data[i]*k+v*(1-k);
-  return v;
- }
+const net=values[values.length-1]-values[0];
+const efficiency=Math.abs(net)/path;
+const fast=ema(values.slice(-12),5);
+const slow=ema(values,12);
 
- const fast=ema(values.slice(-12),5);
- const slow=ema(values,12);
- const avgStep=path/steps.length;
- if(avgStep===0)return null;
+const avgStep=path/steps.length;
+if(avgStep===0)return null;
 
- const direction=fast>slow?"CALL":fast<slow?"PUT":null;
- if(!direction)return null;
+const direction=fast>slow?"CALL":fast<slow?"PUT":null;
+if(!direction)return null;
 
- const aligned=steps.slice(-8).filter(x=>
-  direction==="CALL"?x>0:x<0
- ).length/8;
+const aligned=steps.slice(-8).filter(x=>
+direction==="CALL"?x>0:x<0
+).length/8;
 
- const trendStrength=Math.min(1,Math.abs(fast-slow)/(avgStep*0.5));
- const score=Math.round(
-  40*efficiency+
-  35*trendStrength+
-  25*aligned
- );
+const trend=Math.min(1,Math.abs(fast-slow)/(avgStep*.5));
+const score=Math.round(
+40*efficiency+35*trend+25*aligned
+);
 
- if(score<MIN_SCORE || efficiency<0.35 || aligned<0.625)return null;
+if(score<72||efficiency<.35||aligned<.625)return null;
 
- return {
-  symbol,
-  direction,
-  score,
-  efficiency,
-  aligned,
-  price:values[values.length-1]
- };
+return {
+symbol,
+direction,
+score,
+efficiency,
+aligned,
+price:values[values.length-1]
+};
 }
 
 function scan(){
- if(!running||openTrade||pendingProposal)return;
- resetDay();
+if(!running)return;
 
- if(daily.pnl<=-MAX_DAILY_LOSS){
-  emergency("Daily loss limit reached.");
-  return;
- }
- if(daily.streak>=MAX_LOSSES){
-  emergency("Three consecutive losses reached.");
-  return;
- }
- if(Date.now()-lastTradeTime<COOLDOWN)return;
+let candidates=[];
 
- let candidates=[];
- for(const symbol of symbols){
-  const signal=calculateSignal(symbol[0]);
-  if(signal)candidates.push(signal);
- }
- candidates.sort((a,b)=>b.score-a.score);
-
- for(const symbol of symbols){
-  marketScores[symbol[0]]=calculateSignal(symbol[0])||null;
- }
- updateMarkets();
-
- if(!candidates.length){
-  status("Scanning markets. Waiting for a strong signal…");
-  return;
- }
-
- requestTrade(candidates[0]);
+for(const t of symbols){
+const s=calculateSignal(t[0]);
+lastSignal[t[0]]=s;
+if(s)candidates.push(s);
 }
 
-function requestTrade(signal){
- if(!running||openTrade||pendingProposal)return;
+candidates.sort((a,b)=>b.score-a.score);
+updateMarkets();
 
- const id=newId();
- pendingProposal={signal,stage:"proposal",id};
+if(candidates.length){
+const best=candidates[0];
+signalCount++;
 
- send({
-  proposal:1,
-  amount:STAKE,
-  basis:"stake",
-  contract_type:signal.direction,
-  currency:"USD",
-  duration:DURATION,
-  duration_unit:"t",
-  underlying_symbol:signal.symbol,
-  req_id:id
- });
+$("signal").textContent=
+"Signal detected\n"+
+"Market: "+TARGETS.find(x=>x[0]===best.symbol)[1]+"\n"+
+"Direction: "+best.direction+"\n"+
+"Score: "+best.score+"\n"+
+"Trend efficiency: "+best.efficiency.toFixed(2)+"\n"+
+"Recent alignment: "+Math.round(best.aligned*100)+"%\n"+
+"Latest price: "+best.price+"\n"+
+"Status: Signal only. No purchase made.";
 
- status("Signal found: "+signal.symbol+" "+signal.direction+
-  " · Score "+signal.score+". Checking price…");
+requestQuote(best);
+}else{
+setStatus("Scanning. Waiting for a qualifying signal…");
 }
 
-function buyProposal(proposal){
- if(!running||!pendingProposal||openTrade)return;
-
- const signal=pendingProposal.signal;
- const ask=Number(proposal.ask_price);
- const payout=Number(proposal.payout);
-
- if(!proposal.id||!Number.isFinite(ask)||!Number.isFinite(payout)){
-  pendingProposal=null;
-  status("Invalid proposal. Skipping.");
-  return;
- }
-
- if(payout<MIN_PAYOUT){
-  pendingProposal=null;
-  status("Payout too low. Skipping this signal.");
-  return;
- }
-
- if(Math.abs(ask-STAKE)>0.02){
-  pendingProposal=null;
-  status("Stake price was not $1. Trade skipped.");
-  return;
- }
-
- if(!running){
-  pendingProposal=null;
-  return;
- }
-
- const id=newId();
- pendingProposal.stage="buy";
- pendingProposal.id=id;
-
- send({
-  buy:proposal.id,
-  price:ask,
-  req_id:id
- });
-
- status("Buying one $1 demo contract…");
+updateDashboard();
 }
 
-function monitorContract(contractId){
- send({
-  proposal_open_contract:1,
-  contract_id:contractId,
-  subscribe:1,
-  req_id:newId()
- });
+function requestQuote(signal){
+const request=id();
+
+pendingQuotes.set(request,signal);
+
+send({
+proposal:1,
+amount:STAKE,
+basis:"stake",
+contract_type:signal.direction,
+currency:"USD",
+duration:DURATION,
+duration_unit:"t",
+underlying_symbol:signal.symbol,
+req_id:request
+});
+
+setStatus("Signal detected. Checking demo quote. No purchase will be made.");
 }
 
-function finishTrade(contract){
- if(!openTrade)return;
- if(Number(contract.is_sold)!==1)return;
+function handleProposal(data){
+const request=Number(data.req_id);
+const signal=pendingQuotes.get(request);
 
- const profit=Number(contract.profit);
- if(!Number.isFinite(profit))return;
+if(!signal)return;
+pendingQuotes.delete(request);
 
- daily.pnl+=profit;
- daily.trades++;
+const p=data.proposal||{};
+const ask=Number(p.ask_price);
+const payout=Number(p.payout);
 
- if(profit>0){
-  daily.wins++;
-  daily.streak=0;
- }else{
-  daily.losses++;
-  daily.streak++;
- }
+quoteCount++;
 
- history.push(
-  new Date().toLocaleTimeString()+" · "+
-  openTrade.name+" "+openTrade.direction+
-  " · "+money(profit)
- );
+const result=
+TARGETS.find(x=>x[0]===signal.symbol)[1]+" "+
+signal.direction+
+" · Ask: "+(Number.isFinite(ask)?"$"+ask.toFixed(2):"N/A")+
+" · Payout: "+(Number.isFinite(payout)?"$"+payout.toFixed(2):"N/A")+
+" · "+(payout>=1.85?"Payout threshold met":"Below payout threshold");
 
- $("current").textContent=
-  "Last trade: "+openTrade.name+
-  "\nDirection: "+openTrade.direction+
-  "\nResult: "+money(profit)+
-  "\nStatus: Settled";
+quoteHistory.unshift(new Date().toLocaleTimeString()+" · "+result);
+quoteHistory=quoteHistory.slice(0,30);
 
- openTrade=null;
- saveState();
- dashboard();
-
- if(daily.pnl<=-MAX_DAILY_LOSS){
-  emergency("Daily loss limit reached.");
- }else if(daily.streak>=MAX_LOSSES){
-  emergency("Three consecutive losses reached.");
- }else{
-  status("Trade settled. Returning to market scan.");
-  if(running)setTimeout(scan,1000);
- }
-}
-
-function emergency(reason){
- running=false;
- pendingProposal=null;
- $("start").disabled=!connected;
- $("stop").disabled=true;
- status("STOPPED: "+reason);
+$("quotehistory").textContent=quoteHistory.join("\n");
+setStatus("Quote received. No contract purchased.");
+updateDashboard();
 }
 
 function processMessage(data){
- if(data.error){
-  const message=data.error.message||data.error.code||"Unknown Deriv error";
-  if(pendingProposal){
-   pendingProposal=null;
-   status("Proposal/buy error: "+message);
-  }else{
-   status("Deriv error: "+message);
-  }
-  return;
- }
+if(data.error){
+const msg=data.error.message||data.error.code||"Unknown error";
+if(data.req_id!==undefined){
+pendingQuotes.delete(Number(data.req_id));
+}
+setStatus("Deriv error: "+msg);
+return;
+}
 
- if(data.msg_type==="active_symbols"){
-  const active=data.active_symbols||[];
-  symbols=TARGETS.map(t=>{
-   const found=active.find(x=>
-    (x.underlying_symbol||x.symbol)===t[0]
-   );
-   return found?[t[0],t[1]]:null;
-  }).filter(Boolean);
+if(data.msg_type==="active_symbols"){
+const active=data.active_symbols||[];
 
-  if(!symbols.length){
-   status("No supported indices returned.");
-   return;
-  }
+symbols=TARGETS.map(t=>{
+const found=active.find(x=>(x.underlying_symbol||x.symbol)===t[0]);
+return found?[t[0],t[1]]:null;
+}).filter(Boolean);
 
-  symbols.forEach(item=>{
-   prices[item[0]]=[];
-   send({ticks:item[0],subscribe:1,req_id:newId()});
-  });
+if(!symbols.length){
+setStatus("No supported indices found.");
+return;
+}
 
-  connection("Connected to verified DEMO account · "+symbols.length+" indices");
-  $("start").disabled=false;
-  $("disconnect").disabled=false;
-  status("Connected. Collecting market ticks before trading.");
-  updateMarkets();
-  return;
- }
+symbols.forEach(t=>{
+prices[t[0]]=[];
+send({ticks:t[0],subscribe:1,req_id:id()});
+});
 
- if(data.msg_type==="tick"){
-  const tick=data.tick;
-  if(!tick)return;
-  const symbol=tick.symbol||tick.underlying_symbol;
-  if(!prices[symbol])return;
+$("connection").textContent="Connected to verified DEMO · "+symbols.length+" markets";
+$("start").disabled=false;
+$("disconnect").disabled=false;
+setStatus("Markets loaded. Start the scanner when ready.");
+updateMarkets();
+updateDashboard();
+return;
+}
 
-  const list=prices[symbol];
-  list.push({quote:Number(tick.quote),epoch:tick.epoch});
-  if(list.length>100)list.shift();
+if(data.msg_type==="tick"){
+const t=data.tick;
+if(!t)return;
 
-  if(running&&!openTrade&&!pendingProposal)scan();
-  updateMarkets();
-  return;
- }
+const symbol=t.symbol||t.underlying_symbol;
+if(!prices[symbol])return;
 
- if(data.msg_type==="proposal"){
-  if(!pendingProposal||pendingProposal.stage!=="proposal")return;
-  buyProposal(data.proposal||{});
-  return;
- }
+prices[symbol].push({
+quote:Number(t.quote),
+epoch:t.epoch
+});
 
- if(data.msg_type==="buy"){
-  const bought=data.buy;
-  if(!bought||!bought.contract_id){
-   pendingProposal=null;
-   status("Buy response did not include a contract ID. Check account history.");
-   return;
-  }
+if(prices[symbol].length>100)prices[symbol].shift();
 
-  const signal=pendingProposal.signal;
-  openTrade={
-   id:bought.contract_id,
-   symbol:signal.symbol,
-   name:TARGETS.find(x=>x[0]===signal.symbol)[1],
-   direction:signal.direction,
-   score:signal.score,
-   buyPrice:bought.buy_price
-  };
+tickCount++;
+updateDashboard();
 
-  pendingProposal=null;
-  lastTradeTime=Date.now();
+if(running&&tickCount%5===0)scan();
 
-  $("current").textContent=
-   "OPEN DEMO CONTRACT\n"+
-   "Market: "+openTrade.name+
-   "\nDirection: "+openTrade.direction+
-   "\nStake: $1"+
-   "\nSignal score: "+openTrade.score+
-   "\nContract ID: "+openTrade.id;
+return;
+}
 
-  status("Demo contract purchased. Monitoring settlement…");
-  monitorContract(openTrade.id);
-  return;
- }
-
- if(data.msg_type==="proposal_open_contract"){
-  const c=data.proposal_open_contract;
-  if(!c||!openTrade||Number(c.contract_id)!==Number(openTrade.id))return;
-
-  $("current").textContent=
-   "OPEN DEMO CONTRACT\n"+
-   "Market: "+openTrade.name+
-   "\nDirection: "+openTrade.direction+
-   "\nLive profit: "+money(Number(c.profit)||0)+
-   "\nStatus: "+(c.status||"Open")+
-   "\nContract ID: "+openTrade.id;
-
-  finishTrade(c);
- }
+if(data.msg_type==="proposal"){
+handleProposal(data);
+return;
+}
 }
 
 $("connect").onclick=async()=>{
- const pin=$("pin").value.trim();
- if(!pin){connection("Enter your APP_PIN.");return;}
+const pin=$("pin").value.trim();
+if(!pin){
+$("connection").textContent="Enter your APP_PIN.";
+return;
+}
 
- $("connect").disabled=true;
- connection("Verifying demo account…");
+$("connect").disabled=true;
+$("connection").textContent="Verifying demo account…";
 
- try{
-  const response=await fetch(API+"/session",{
-   method:"POST",
-   headers:{"X-App-Pin":pin}
-  });
-  const session=await response.json();
+try{
+const response=await fetch(API+"/session",{
+method:"POST",
+headers:{"X-App-Pin":pin}
+});
 
-  if(!response.ok||session.account_mode!=="DEMO"||!session.websocket_url){
-   throw new Error(session.error||"Demo verification failed.");
-  }
+const session=await response.json();
 
-  const expected="wss://api.derivws.com/trading/v1/options/ws/demo?";
-  if(!session.websocket_url.startsWith(expected)){
-   throw new Error("Demo endpoint not verified. Trading blocked.");
-  }
+if(!response.ok||
+session.account_mode!=="DEMO"||
+!session.websocket_url){
+throw new Error(session.error||"Demo verification failed.");
+}
 
-  ws=new WebSocket(session.websocket_url);
+const expected="wss://api.derivws.com/trading/v1/options/ws/demo?";
 
-  ws.onopen=()=>{
-   connected=true;
-   $("disconnect").disabled=false;
-   connection("Demo WebSocket connected. Loading indices…");
-   send({active_symbols:"brief",req_id:newId()});
-  };
+if(!session.websocket_url.startsWith(expected)){
+throw new Error("Demo endpoint verification failed.");
+}
 
-  ws.onmessage=e=>{
-   try{processMessage(JSON.parse(e.data));}
-   catch(err){status("Message processing error: "+err.message);}
-  };
+ws=new WebSocket(session.websocket_url);
 
-  ws.onerror=()=>{
-   connection("WebSocket error. Check your internet.");
-  };
+ws.onopen=()=>{
+connected=true;
+$("connection").textContent="Demo WebSocket connected. Loading markets…";
+$("disconnect").disabled=false;
+send({active_symbols:"brief",req_id:id()});
+};
 
-  ws.onclose=()=>{
-   connected=false;
-   running=false;
-   openTrade=null;
-   pendingProposal=null;
-   $("start").disabled=true;
-   $("stop").disabled=true;
-   $("disconnect").disabled=true;
-   $("connect").disabled=false;
-   connection("Disconnected. Reconnect and check account history for any unsettled trade.");
-   status("Connection closed. Automatic trading stopped.");
-  };
+ws.onmessage=e=>{
+try{
+processMessage(JSON.parse(e.data));
+}catch(err){
+setStatus("Processing error: "+err.message);
+}
+};
 
- }catch(error){
-  $("connect").disabled=false;
-  connection("Connection failed: "+error.message);
- }
+ws.onerror=()=>{
+$("connection").textContent="WebSocket error. Check internet connection.";
+};
+
+ws.onclose=()=>{
+connected=false;
+running=false;
+pendingQuotes.clear();
+$("start").disabled=true;
+$("stop").disabled=true;
+$("disconnect").disabled=true;
+$("connect").disabled=false;
+$("connection").textContent="Disconnected.";
+setStatus("Connection closed. Scanner stopped.");
+};
+}catch(e){
+$("connect").disabled=false;
+$("connection").textContent="Connection failed: "+e.message;
+}
 };
 
 $("start").onclick=()=>{
- if(!connected||!ws||ws.readyState!==WebSocket.OPEN)return;
- resetDay();
-
- if(daily.pnl<=-MAX_DAILY_LOSS||daily.streak>=MAX_LOSSES){
-  status("Risk limit reached. No more trades today.");
-  return;
- }
-
- if(openTrade){
-  status("An existing contract is still open.");
-  return;
- }
-
- if(!confirm(
-  "Start automatic $1 demo trading?\n\n"+
-  "Five-tick Rise/Fall contracts.\n"+
-  "One open trade maximum.\n"+
-  "Daily loss stop: $5.\n"+
-  "Three consecutive losses stop.\n\n"+
-  "This will BUY demo contracts automatically."
- ))return;
-
- running=true;
- $("start").disabled=true;
- $("stop").disabled=false;
- status("Bot running. Waiting for qualifying signals…");
- scan();
+if(!connected||!ws||ws.readyState!==WebSocket.OPEN)return;
+running=true;
+$("start").disabled=true;
+$("stop").disabled=false;
+setStatus("Scanner running. Monitoring demo markets.");
+scan();
 };
 
 $("stop").onclick=()=>{
- running=false;
- pendingProposal=null;
- $("start").disabled=!connected;
- $("stop").disabled=true;
- status("Emergency stop activated. No new trades will be opened. Any existing contract will continue to expiry.");
+running=false;
+$("start").disabled=!connected;
+$("stop").disabled=true;
+setStatus("Scanner stopped. No new signals will be processed.");
 };
 
 $("disconnect").onclick=()=>{
- if(openTrade){
-  alert("An open contract is being monitored. Use Emergency Stop first and wait for settlement before disconnecting.");
-  return;
- }
- running=false;
- if(ws)ws.close();
+running=false;
+if(ws)ws.close();
 };
 
-loadState();
-dashboard();
+updateDashboard();
 </script>
 </body>
 </html>
